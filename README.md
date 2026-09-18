@@ -55,9 +55,21 @@ python scripts/citybuilder/gen_city.py --list-models
 python scripts/citybuilder/gen_model.py factory   # one building, filling the page
 ```
 
-Models are `box` (a plain block) and `factory` (a hall under a tiled gable roof
-with a cylinder chimney); each has its own `--density-NAME` controlling how much
-of the city it makes up.
+Models are `box` (a plain block), `factory` (a hall under a tiled gable roof
+with a cylinder chimney) and `warehouse` (a bayed hall, written as JSON rather
+than python); each has its own `--density-NAME` controlling how much of the city
+it makes up.
+
+```sh
+pip install PySide6
+python scripts/buildingeditor/editor.py scripts/citybuilder/models/warehouse.json
+```
+
+`scripts/buildingeditor` is a visual editor for the JSON models — a 3D view and
+three orthographic ones, where dragging edits the *rule* (splits, repeats,
+attach points) rather than one building, with a strip of live variants along the
+bottom showing the same rule on other plot shapes and seeds. See
+[scripts/buildingeditor/README.md](scripts/buildingeditor/README.md).
 
 Any option can also be set in `scripts/citybuilder/city_config.json`, which is
 read automatically when present; the command line overrides it. See

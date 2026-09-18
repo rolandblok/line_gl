@@ -26,10 +26,12 @@ scripts/citybuilder/
     gen_city.py     road layout, model picking, camera framing, scene writing
     gen_model.py    one model on an empty plot, filling the page, for inspection
     model_api.py    Lot + Geometry: what a model receives and what it returns
+    grammar.py      runtime for models written as JSON, shared with the editor
     models/
-        __init__.py model discovery (every *.py here is auto-registered)
+        __init__.py model discovery (every *.py and *.json here is registered)
         box.py      simplest model: one box per lot
         factory.py  hall + tiled gable roof + cylinder chimney
+        warehouse.json  a grammar model: bayed hall, roof, chimney or vent
 ```
 
 World convention, same as the rest of line_gl: **+Y is up**, the ground is the
@@ -83,6 +85,7 @@ far the grid grows - raising `--grid` extends the city instead of reshuffling it
 |---|---|---|
 | `box` | 0.6 | one axis-aligned box per plot |
 | `factory` | 0.08 | a hall under a tiled gable roof, usually with a chimney |
+| `warehouse` | 0.12 | a bayed hall under a pitched roof, chimney or vent on the ridge |
 
 Every model carries its own frequency, declared as `DENSITY` in its module and
 overridable per model:
@@ -285,6 +288,45 @@ python scripts/citybuilder/gen_city.py --no-config --dump-config     > scripts/c
 and layers on top of `city_config.json`.
 
 ## Writing a new model
+
+There are two kinds, and nothing outside `models/` can tell them apart. Both
+arrive as a `ModelSpec`, so `--density-NAME`, `--models`, `--list-models` and
+`gen_model.py NAME` work on either:
+
+* a **python module** - a `*.py` file, described below. Hand-written, for
+  anything with real logic in it.
+* a **grammar model** - a `*.json` file: a tree of nodes interpreted by
+  `grammar.py`, drawn visually by
+  [`scripts/buildingeditor`](../buildingeditor/README.md). Start there unless
+  the building needs code.
+
+### A grammar model
+
+`models/warehouse.json` is the worked example. Every node is handed a box by
+its parent and expresses itself as a fraction of it, so the model reshapes
+itself when the plot changes instead of being stretched off it:
+
+```json
+{
+    "name": "warehouse", "density": 0.12, "fit": "stretch", "min_aspect": 0.3,
+    "variation": { "rotate90": true, "mirror": true },
+    "vars": { "wall": [0.38, 0.62], "roof": "$wall * 0.55" },
+    "root": { "type": "split", "axis": "y", "slices": [
+        { "size": 0.05,    "node": { "type": "box" } },
+        { "stretch": 1,    "node": { "type": "group", "children": [ ] } },
+        { "size": "$roof", "node": { "type": "gable", "tile_rows": 4 } }
+    ] }
+}
+```
+
+A slice is `size` (fixed, never scales), `stretch` (a share of what is left) or
+`repeat` (a share, then tiled at about that pitch - so a wider plot gets more
+bays rather than wider ones). A `socket` node attaches a part chosen by tag.
+The model's `vars` are its tunable parameters, so `model_params` overrides them
+exactly as it overrides a python model's `DEFAULTS`. The full format is in the
+[editor's README](../buildingeditor/README.md#the-model-format).
+
+### A python module
 
 Drop a `*.py` file in `models/`. It is picked up automatically, and it brings
 its own `--density-NAME` flag and config key with it - nothing in `gen_city.py`

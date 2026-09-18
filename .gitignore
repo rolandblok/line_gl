@@ -6,3 +6,6 @@ bin/
 *.pyo
 svg/
 gcode/
+
+# the building editor writes a scratch scene here on every render
+scenes/_editor.json

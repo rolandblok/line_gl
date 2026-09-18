@@ -1,0 +1,105 @@
+{
+    "name": "warehouse",
+    "doc": "A bayed hall under a pitched roof, with a chimney or a vent on the ridge.",
+    "density": 0.12,
+    "fit": "stretch",
+    "y_scale": "mean",
+    "min_aspect": 0.3,
+    "variation": { "rotate90": true, "mirror": true },
+    "vars": {
+        "wall": [0.38, 0.62],
+        "roof": "$wall * 0.55",
+        "bay": [0.18, 0.30]
+    },
+    "root": {
+        "id": "root",
+        "type": "group",
+        "inset": [[0.03, 0.12], 0, [0.03, 0.12], [0.03, 0.12], 0, [0.03, 0.12]],
+        "children": [
+            {
+                "id": "shell",
+                "type": "split",
+                "axis": "y",
+                "slices": [
+                    {
+                        "size": 0.05,
+                        "node": {
+                            "id": "plinth",
+                            "type": "box",
+                            "edges": "no_bottom",
+                            "inset": [-0.03, 0, -0.03, -0.03, 0, -0.03]
+                        }
+                    },
+                    {
+                        "stretch": 1,
+                        "node": {
+                            "id": "walls",
+                            "type": "group",
+                            "children": [
+                                { "id": "hall", "type": "box", "edges": "under_roof" },
+                                {
+                                    "id": "piers",
+                                    "type": "repeat",
+                                    "axis": "x",
+                                    "pitch": "$bay",
+                                    "min": 2,
+                                    "max": 24,
+                                    "node": {
+                                        "id": "pier",
+                                        "type": "box",
+                                        "edges": "no_bottom",
+                                        "inset": [0.3, 0.06, 0.97, 0.3, 0.04, -0.02]
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    {
+                        "size": "$roof",
+                        "node": {
+                            "id": "roofgrp",
+                            "type": "group",
+                            "children": [
+                                {
+                                    "id": "roof",
+                                    "type": "gable",
+                                    "ridge": "long",
+                                    "eaves": 0.06,
+                                    "tile_rows": { "min": 3, "max": 6, "int": true }
+                                },
+                                {
+                                    "id": "stack",
+                                    "type": "socket",
+                                    "tag": "ridge",
+                                    "fill": 0.75,
+                                    "inset": [0.72, 0, 0.38, 0.16, -1.1, 0.38]
+                                }
+                            ]
+                        }
+                    }
+                ]
+            }
+        ]
+    },
+    "parts": {
+        "chimney": {
+            "id": "chimney",
+            "type": "prism",
+            "tag": "ridge",
+            "weight": 2,
+            "facets": 8,
+            "crown": true,
+            "flue": true,
+            "flue_width": 0.55,
+            "base_ring": false
+        },
+        "vent": {
+            "id": "vent",
+            "type": "box",
+            "tag": "ridge",
+            "weight": 1,
+            "edges": "all",
+            "inset": [0.12, 0.42, 0.12, 0.12, 0.38, 0.12]
+        }
+    }
+}

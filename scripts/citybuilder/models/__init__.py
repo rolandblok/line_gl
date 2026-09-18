@@ -1,12 +1,22 @@
 #!/usr/bin/env python3
 """
-Model registry: discovers every model module in this directory.
+Model registry: discovers every model in this directory.
 
-A model module is any `*.py` file here that does not start with `_`, and that
-defines NAME and build() as described in `model_api.py`.
+Two kinds live here, and the rest of the citybuilder cannot tell them apart:
+
+  * a **module**: any `*.py` file that does not start with `_` and defines NAME
+    and build(), as described in `model_api.py`. Hand-written python, for
+    anything with real logic in it.
+  * a **grammar model**: any `*.json` file, a tree of nodes interpreted by
+    `grammar.py` and authored visually by `scripts/buildingeditor/editor.py`.
+
+Both arrive as a ModelSpec, so `--density-NAME`, `--models`, `--list-models`
+and `gen_model.py NAME` work on either without knowing which it is.
 """
 
+import functools
 import importlib.util
+import json
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -42,10 +52,42 @@ def _load_module(path: Path):
     return module
 
 
+def load_grammar_model(path: Path) -> ModelSpec:
+    """Wrap one `*.json` grammar model as a ModelSpec.
+
+    Its `vars` become the model's tunable parameters, so `model_params` in
+    `city_config.json` overrides them exactly as it overrides a python model's
+    DEFAULTS - `{"warehouse": {"wall": 0.5}}` pins that var for every instance.
+    """
+    import grammar                              # noqa: PLC0415 - see sys.path above
+
+    with open(path, encoding="utf-8") as f:
+        model = json.load(f)
+    problems = grammar.validate(model)
+    if problems:
+        raise ValueError(f"{path.name}: {problems[0]}")
+    return ModelSpec(
+        name=model.get("name") or path.stem,
+        build=functools.partial(grammar.evaluate, model),
+        density=float(model.get("density", 0.3)),
+        defaults=dict(model.get("vars", {}) or {}),
+        doc=model.get("doc", "").strip(),
+        path=path,
+    )
+
+
 def load_models(directory: Path | None = None) -> dict[str, ModelSpec]:
-    """Import every model module and return {name: ModelSpec}, sorted by name."""
+    """Load every model here and return {name: ModelSpec}, sorted by name."""
     directory = Path(directory) if directory else _HERE
     models: dict[str, ModelSpec] = {}
+
+    for path in sorted(directory.glob("*.json")):
+        if path.name.startswith("_"):
+            continue
+        spec = load_grammar_model(path)
+        if spec.name in models:
+            raise ValueError(f"duplicate model name '{spec.name}' in {path}")
+        models[spec.name] = spec
 
     for path in sorted(directory.glob("*.py")):
         if path.name.startswith("_"):
@@ -65,4 +107,4 @@ def load_models(directory: Path | None = None) -> dict[str, ModelSpec]:
             doc=(module.__doc__ or "").strip().splitlines()[0] if module.__doc__ else "",
             path=path,
         )
-    return models
+    return {name: models[name] for name in sorted(models)}
