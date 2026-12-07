@@ -172,11 +172,14 @@ def _gable(g, eave, apex, span, col, inside):
     """
     (ax, ay, az), (bx, by, bz) = eave
     apex_x, apex_y, apex_z = apex
-    # Split the apex a hair along the ridge, which runs at right angles to the
-    # eaves - the resulting top edge is far under a plotted pen width.
+    # Split the apex a hair along the eave, a -> b - the resulting top edge is
+    # far under a plotted pen width. The split must stay in the gable's plane:
+    # splitting across it (along the ridge) leaves a non-planar quad, a tilted
+    # triangle plus a sliver at ~90 degrees, each hatched on its own grid, and
+    # the hatching shows a seam across the gable.
     ex, ez = bx - ax, bz - az
     length = math.hypot(ex, ez) or 1.0
-    ux, uz = -ez / length, ex / length
+    ux, uz = ex / length, ez / length
     nudge = span * 2.0e-3
     _face(g, ([ax, ay, az], [bx, by, bz],
               [apex_x + ux * nudge, apex_y, apex_z + uz * nudge],

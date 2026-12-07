@@ -788,18 +788,25 @@ def _gable_end(ctx, eave, apex, span, col, inside):
     """The triangular wall closing one end, as a very shallow trapezoid.
 
     A quad with two coincident corners collapses to a zero-area second triangle
-    whose shading normal is undefined, so the apex is split by a hair across
-    the ridge - far under a plotted pen width.
+    whose shading normal is undefined, so the apex is split by a hair along
+    the eave - far under a plotted pen width.
+
+    The split must stay *in the gable's plane*. Splitting it across the ridge
+    (out of the plane) left a non-planar quad: one triangle tilted off the wall
+    and a sliver standing ~90 degrees to it, each hatched on its own grid - a
+    visible seam in the hatching, worse the further the building is from the
+    world origin.
     """
     a = ctx.pt(*eave[0])
     b = ctx.pt(*eave[1])
     apex_w = ctx.pt(*apex)
     ex, ez = b[0] - a[0], b[2] - a[2]
     length = math.hypot(ex, ez) or 1.0
-    ux, uz = -ez / length, ex / length
+    ux, uz = ex / length, ez / length          # along the eave, a -> b
     nudge = span * 2.0e-3
     # No edges of its own: with a flush verge the slope's side edge already is
     # this triangle's rake, and drawing both doubles the line.
+    # Corners go a, b, then the apex corner on b's side, then the one on a's.
     _face(ctx.geo,
           [a, b,
            (apex_w[0] + ux * nudge, apex_w[1], apex_w[2] + uz * nudge),
